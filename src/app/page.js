@@ -1,65 +1,180 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Image from "next/image";
 
 export default function Home() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+  const [url, setUrl] = useState("");
+  const [name, setName] = useState("");
+  const [links, setLinks] = useState([]);
+
+  async function createShortUrl() {
+    if (!url || !name) {
+      alert("Please fill in both fields");
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/short", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ originalUrl: url, name }),
+      });
+
+      if (response.ok) {
+        setUrl("");
+        setName("");
+        loadLinks();
+      } else {
+        alert("Failed to create short URL");
+      }
+    } catch (error) {
+      console.error("Error:", error);
+      alert("An error occurred");
+    }
+  }
+
+  async function deleteLink(id) {
+    if (!confirm("Are you sure you want to delete this link?")) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/links/${id}`, {
+        method: "DELETE",
+      });
+
+      if (response.ok) {
+        // Remove the deleted link from state
+        setLinks(links.filter((link) => link._id !== id));
+      } else {
+        alert("Failed to delete link");
+      }
+    } catch (error) {
+      console.error("Error:", error);
+      alert("An error occurred while deleting");
+    }
+  }
+
+  async function loadLinks() {
+    try {
+      const res = await fetch("/api/links");
+      const data = await res.json();
+      setLinks(data);
+    } catch (error) {
+      console.error("Error loading links:", error);
+    }
+  }
+
+  useEffect(() => {
+    loadLinks();
+  }, []);
+
+   return (
+    <div className="relative min-h-screen flex flex-col items-center justify-between p-6 md:p-10">
+      <div className="absolute inset-0 bg-linear-to-r from-[#007bff] via-[#28a745] to-[#87ceeb] blur-[2px]"></div>
+      <div className="absolute inset-0 bg-black/30"></div>
+
+      <div className="relative z-10 w-full max-w-8xl flex flex-col md:flex-row items-center justify-between">
+        
+        {/* Left Side: Image */}
+        <div className="w-full md:w-1/2 flex items-center justify-center mb-8 md:mb-0">
+          <Image
+            src="/background.png"
+            alt="URL Shortener"
+            width={700}
+            height={700}
+            className="rounded-lg w-full max-w-[450px] md:max-w-full"
+          />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+
+        {/* Right Side: Form */}
+        <div className="bg-white shadow-lg rounded-lg p-6 md:p-8 w-full max-w-md md:ml-8 relative">
+          <h1 className="text-3xl font-bold mb-10">
+            URL Shortener ✌️
             <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+              src="/logo.png"
+              alt="logo"
+              width={50}
+              height={50}
+              className="absolute top-5 right-4 md:top-5 md:right-6"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          </h1>
+
+          <div className="mb-4">
+            <label className="block font-semibold mb-2">Enter Name</label>
+            <input
+              type="text"
+              placeholder="Enter Name"
+              className="border p-2 w-full rounded"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+
+          <div className="mb-4">
+            <label className="block font-semibold mb-2">Enter URL Link</label>
+            <input
+              type="text"
+              placeholder="Enter URL"
+              className="border p-2 w-full rounded"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+            />
+          </div>
+
+          <button
+            onClick={createShortUrl}
+            className="bg-blue-600 text-white w-full py-2 rounded hover:bg-blue-700"
           >
-            Documentation
-          </a>
+            Shorten
+          </button>
+
+          <h2 className="text-xl font-semibold mt-10">All Links</h2>
+
+          <ul className="mt-4 space-y-2 w-full max-w-md">
+            {links.map((link) => (
+              <li
+                key={link._id}
+                className="border p-3 rounded bg-white shadow wrap-break-word"
+              >
+                <div className="font-bold">{link.name}</div>
+
+                <a
+                  className="text-blue-600 underline break-all"
+                  href={`/${link.slug}`}
+                  target="_blank"
+                >
+                  {typeof window !== "undefined" && window.location.host}/
+                  {link.slug}
+                </a>
+
+                <div className="flex justify-end mt-2">
+                  <button
+                    onClick={() => deleteLink(link._id)}
+                    className="hover:opacity-70 transition-opacity"
+                    title="Delete link"
+                  >
+                    <Image
+                      src="/delete.svg"
+                      alt="delete"
+                      width={30}
+                      height={25}
+                    />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
-      </main>
+      </div>
+
+      {/* FOOTER */}
+      <footer className="relative z-10 mt-10 w-full text-center text-white text-sm opacity-90">
+        Made by 😘 <span className="font-semibold"> Dhananjay</span>
+      </footer>
     </div>
   );
 }
